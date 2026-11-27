@@ -1,0 +1,310 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ================= 仅浏览器调试模式启用（Tauri 下完全不渲染） ================= */
+
+body.is-browser-preview {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 194, 118, 0.16), transparent 38%),
+    radial-gradient(circle at 82% 26%, rgba(112, 162, 232, 0.18), transparent 44%),
+    linear-gradient(165deg, #10192b 0%, #18253d 52%, #1d283a 100%);
+}
+
+body.is-browser-preview.light-Stage {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 214, 165, 0.35), transparent 40%),
+    linear-gradient(165deg, #cbd8ea 0%, #dce6f2 55%, #cfdbe9 100%);
+}
+
+.browser-stage[hidden],
+.restore-pill[hidden] {
+  display: none !important;
+}
+
+.browser-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.stage-toolbar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(17, 25, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #eef4ff;
+  box-shadow: 0 10px 26px rgba(5, 10, 20, 0.35);
+  z-index: 80;
+  white-space: nowrap;
+}
+
+.stage-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffd27d;
+  box-shadow: 0 0 10px rgba(255, 210, 125, 0.85);
+}
+
+.stage-hint {
+  font-size: 12px;
+  color: rgba(226, 236, 252, 0.68);
+  padding-left: 4px;
+}
+
+@media (max-width: 1120px) {
+  .stage-hint {
+    display: none;
+  }
+}
+
+.stage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-actions button,
+.restore-pill {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f8ff;
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+}
+
+.stage-actions button:hover,
+.restore-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.stage-actions button:active,
+.restore-pill:active {
+  transform: scale(0.97);
+}
+
+.stage-actions button.is-active {
+  background: rgba(255, 212, 138, 0.24);
+  border-color: rgba(255, 216, 148, 0.65);
+  color: #ffe8be;
+}
+
+.mock-win {
+  position: absolute;
+  border-radius: 11px;
+  background: rgba(24, 31, 46, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(4, 8, 18, 0.45);
+  color: #dbe6f7;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+body.light-wins .mock-win {
+  background: rgba(252, 253, 255, 0.97);
+  border-color: rgba(30, 52, 84, 0.15);
+  color: #243246;
+  box-shadow: 0 18px 44px rgba(18, 32, 56, 0.22);
+}
+
+.mock-win.is-focused {
+  z-index: 25;
+  border-color: rgba(186, 216, 255, 0.34);
+  box-shadow: 0 28px 68px rgba(3, 8, 20, 0.62);
+}
+
+body.light-wins .mock-win.is-focused {
+  border-color: rgba(96, 132, 178, 0.35);
+}
+
+.mock-titlebar {
+  height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: grab;
+}
+
+.mock-titlebar:active {
+  cursor: grabbing;
+}
+
+body.light-wins .mock-titlebar {
+  background: linear-gradient(180deg, #f7f9fc 0%, #edf2f8 100%);
+  border-bottom-color: rgba(25, 45, 75, 0.09);
+}
+
+.mock-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.mock-dots .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dot.red {
+  background: #ff5f57;
+}
+.dot.yellow {
+  background: #febc2e;
+}
+.dot.green {
+  background: #28c840;
+}
+
+.mock-title {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+
+.mock-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(125, 190, 255, 0.16);
+  color: #9fd0ff;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+body.light-wins .mock-badge {
+  background: rgba(45, 118, 210, 0.12);
+  color: #2667b8;
+}
+
+.mock-win.is-focused .mock-badge {
+  opacity: 1;
+}
+
+.mock-body {
+  position: relative;
+  flex: 1;
+  padding: 20px 24px;
+  font-size: 13.5px;
+  line-height: 1.72;
+}
+
+.mock-lead {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.mock-body ul {
+  padding-left: 18px;
+}
+
+.mock-body li + li {
+  margin-top: 6px;
+}
+
+.mock-sub {
+  opacity: 0.82;
+}
+
+.mock-resize {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  cursor: ew-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(160, 190, 230, 0.45) 50%);
+  border-radius: 3px;
+}
+
+.restore-pill {
+  position: fixed;
+  bottom: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  background: rgba(20, 30, 48, 0.86);
+  padding: 8px 16px;
+}
+
+.mock-dock {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 68px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: rgba(34, 46, 68, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(4, 10, 22, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 30;
+}
+
+.dock-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.85), rgba(180,208,248,0.65));
+}
+.dock-ico.c1 { background: linear-gradient(145deg, #4facfe, #00f2fe); }
+.dock-ico.c2 { background: linear-gradient(145deg, #43e97b, #38f9d7); }
+.dock-ico.c3 { background: linear-gradient(145deg, #fa709a, #fee140); }
+.dock-ico.c4 { background: linear-gradient(145deg, #667eea, #764ba2); }
+.dock-ico.c5 { background: linear-gradient(145deg, #f6d365, #fda085); }
+.dock-ico.c6 { background: linear-gradient(145deg, #cfd9df, #e2ebf0); }
+.dock-sep {
+  width: 1px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.26);
+}

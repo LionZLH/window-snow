@@ -1,0 +1,137 @@
+name: Sync Release to Gitee
+
+# GitHub Release 点击 Publish release 后自动同步安装包与 latest.json 至 Gitee 国内下载镜像
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release Tag to sync (e.g. v0.2.0)'
+        required: true
+        type: string
+
+jobs:
+  sync-gitee:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        id: check_token
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "::warning::未配置 GITEE_TOKEN Secret，跳过同步到 Gitee。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync release to Gitee
+        if: steps.check_token.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_OWNER: ${{ vars.GITEE_OWNER || 'EvanWorks' }}
+          GITEE_REPO: ${{ vars.GITEE_REPO || 'window-snow-releases' }}
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          echo "同步版本: $TAG_NAME -> Gitee $GITEE_OWNER/$GITEE_REPO"
+
+          mkdir -p release-assets
+          gh release download "$TAG_NAME" --dir release-assets --repo "$GITHUB_REPOSITORY"
+
+          cd release-assets
+          ls -la
+
+          if [ -f "latest.json" ]; then
+            echo "改写 latest.json 下载链接指向 Gitee..."
+            sed -E "s#https://github.com/[^/]+/[^/]+/releases/(latest/download|download/[^/]+)/#https://gitee.com/$GITEE_OWNER/$GITEE_REPO/releases/download/$TAG_NAME/#g" latest.json > latest.gitee.json
+            mv latest.gitee.json latest.json
+            cat latest.json
+          else
+            echo "::error::未找到 latest.json 文件"
+            exit 1
+          fi
+
+          API="https://gitee.com/api/v5"
+          REPO_INFO=$(curl -sS -G --data-urlencode "access_token=$GITEE_TOKEN" "$API/repos/$GITEE_OWNER/$GITEE_REPO" || true)
+          DEFAULT_BRANCH=$(echo "$REPO_INFO" | grep -o '"default_branch":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
+          TARGET_BRANCH="${DEFAULT_BRANCH:-master}"
+
+          RELEASE_INFO=$(curl -sS -G --data-urlencode "access_token=$GITEE_TOKEN" "$API/repos/$GITEE_OWNER/$GITEE_REPO/releases/tags/$TAG_NAME" || true)
+          RELEASE_ID=$(echo "$RELEASE_INFO" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2 || true)
+
+          if [ -z "$RELEASE_ID" ]; then
+            CREATE_RES=$(curl -sS -X POST "$API/repos/$GITEE_OWNER/$GITEE_REPO/releases" \
+              -d "access_token=$GITEE_TOKEN" \
+              -d "tag_name=$TAG_NAME" \
+              -d "target_commitish=$TARGET_BRANCH" \
+              -d "name=窗边四季 $TAG_NAME" \
+              -d "body=窗边四季 $TAG_NAME 国内镜像下载源" \
+              -d "prerelease=false")
+            RELEASE_ID=$(echo "$CREATE_RES" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2 || true)
+            if [ -z "$RELEASE_ID" ]; then
+              echo "::error::Gitee Release 创建失败: $CREATE_RES"
+              exit 1
+            fi
+          fi
+
+          EXISTING_ATTACH=$(curl -sS -G --data-urlencode "access_token=$GITEE_TOKEN" -d "per_page=100" "$API/repos/$GITEE_OWNER/$GITEE_REPO/releases/$RELEASE_ID/attach_files" || echo "[]")
+          for f in *; do
+            [ -f "$f" ] || continue
+            OLD_ID=$(EXISTING_JSON="$EXISTING_ATTACH" TARGET_NAME="$f" node -e '
+              try {
+                const list = JSON.parse(process.env.EXISTING_JSON || "[]");
+                const hit = Array.isArray(list) && list.find((x) => x && x.name === process.env.TARGET_NAME);
+                if (hit && hit.id) process.stdout.write(String(hit.id));
+              } catch {}
+            ')
+            if [ -n "$OLD_ID" ]; then
+              curl -sS -X DELETE "$API/repos/$GITEE_OWNER/$GITEE_REPO/releases/$RELEASE_ID/attach_files/$OLD_ID" \
+                -G --data-urlencode "access_token=$GITEE_TOKEN" -o /dev/null || true
+            fi
+            echo "上传附件到 Gitee: $f ..."
+            HTTP_CODE=$(curl -sS -X POST "$API/repos/$GITEE_OWNER/$GITEE_REPO/releases/$RELEASE_ID/attach_files" \
+              -F "access_token=$GITEE_TOKEN" \
+              -F "file=@$f" \
+              -o /tmp/gitee_upload.resp -w "%{http_code}")
+            if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+              echo "::error::上传附件 $f 失败 (HTTP $HTTP_CODE): $(cat /tmp/gitee_upload.resp 2>/dev/null)"
+              exit 1
+            fi
+            echo "   -> HTTP $HTTP_CODE 上传成功"
+          done
+
+          echo "同步 latest.json 到仓库根目录（raw $TARGET_BRANCH）..."
+          CONTENT_B64=$(base64 -w 0 < latest.json 2>/dev/null || base64 < latest.json | tr -d '\n')
+          FILE_INFO=$(curl -sS -G --data-urlencode "access_token=$GITEE_TOKEN" --data-urlencode "ref=$TARGET_BRANCH" "$API/repos/$GITEE_OWNER/$GITEE_REPO/contents/latest.json" || true)
+          FILE_SHA=$(echo "$FILE_INFO" | grep -o '"sha":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
+
+          if [ -n "$FILE_SHA" ]; then
+            PUT_CODE=$(curl -sS -X PUT "$API/repos/$GITEE_OWNER/$GITEE_REPO/contents/latest.json" \
+              -d "access_token=$GITEE_TOKEN" \
+              -d "branch=$TARGET_BRANCH" \
+              -d "content=$CONTENT_B64" \
+              -d "sha=$FILE_SHA" \
+              -d "message=release: update latest.json for $TAG_NAME" \
+              -o /tmp/gitee_raw.resp -w "%{http_code}")
+            if [ "$PUT_CODE" -lt 200 ] || [ "$PUT_CODE" -ge 300 ]; then
+              echo "::error::更新 raw latest.json 失败 (HTTP $PUT_CODE): $(cat /tmp/gitee_raw.resp 2>/dev/null)"
+              exit 1
+            fi
+          else
+            POST_CODE=$(curl -sS -X POST "$API/repos/$GITEE_OWNER/$GITEE_REPO/contents/latest.json" \
+              -d "access_token=$GITEE_TOKEN" \
+              -d "branch=$TARGET_BRANCH" \
+              -d "content=$CONTENT_B64" \
+              -d "message=release: add latest.json for $TAG_NAME" \
+              -o /tmp/gitee_raw.resp -w "%{http_code}")
+            if [ "$POST_CODE" -lt 200 ] || [ "$POST_CODE" -ge 300 ]; then
+              echo "::error::创建 raw latest.json 失败 (HTTP $POST_CODE): $(cat /tmp/gitee_raw.resp 2>/dev/null)"
+              exit 1
+            fi
+          fi
+
+          echo "成功完成 Gitee 发行版与 latest.json 镜像同步。"

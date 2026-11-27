@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>窗边雪 · WindowSnow</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- 浏览器预览专用模拟桌面（Tauri 桌面版运行时自动隐藏，保持 100% 全透明穿透） -->
+    <div id="browser-stage" class="browser-stage" hidden>
+      <div class="stage-toolbar">
+        <div class="stage-brand">
+          <span class="brand-dot"></span>
+          <strong>窗边四季 · 浏览器物理调试台</strong>
+          <span class="stage-hint">鼠标即隐形风场 · 四季差异物理 · Q版动态来客 · 双窗上下融合</span>
+        </div>
+        <div class="stage-actions">
+          <button type="button" data-season="winter" class="is-active">冬雪</button>
+          <button type="button" data-season="spring">春樱</button>
+          <button type="button" data-season="summer">夏萤</button>
+          <button type="button" data-season="autumn">秋叶</button>
+          <button type="button" data-intensity="light">轻柔</button>
+          <button type="button" data-intensity="normal" class="is-active">适中</button>
+          <button type="button" data-intensity="heavy">漫天</button>
+          <button type="button" id="btn-fast-fill">一键铺厚</button>
+          <button type="button" id="btn-egg">召唤来客</button>
+          <button type="button" id="btn-break">试小憩</button>
+          <button type="button" id="btn-shake">抖落</button>
+          <button type="button" id="btn-max-win">模拟最大化</button>
+          <button type="button" id="btn-radio">四季电台</button>
+          <button type="button" id="btn-theme">浅色窗</button>
+        </div>
+      </div>
+
+      <div id="mock-win-a" class="mock-win is-focused" style="left: 150px; top: 130px; width: 620px; height: 260px">
+        <div class="mock-titlebar" data-drag-handle>
+          <div class="mock-dots">
+            <span class="dot red" data-minimize title="模拟最小化（触发整排积雪崩塌）"></span>
+            <span class="dot yellow" data-minimize title="模拟最小化（触发整排积雪崩塌）"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="mock-title">Cursor — snow-engine.js（当前活动窗口）</div>
+          <div class="mock-badge">Active</div>
+        </div>
+        <div class="mock-body">
+          <p class="mock-lead">活动窗口顶沿真实积雪物理演示</p>
+          <ul>
+            <li><strong>三层空间景深</strong>：远景细雪从窗口<strong>背后</strong>穿过，中景雪花落在顶沿堆积，近景柔焦大雪花从镜头前掠过。</li>
+            <li><strong>安息角与圆角滑落</strong>：积雪超出自然坡度或漫到窗口圆角边缘时，会自动滚落成雪团顺着两侧坠下。</li>
+            <li><strong>惯性与甩飞</strong>：慢拖标题栏积雪稳稳跟走；左右快速抖动窗口时积雪受惯性整片炸开甩飞；点击红/黄圆点最小化触发雪崩。</li>
+            <li><strong>鼠标拂雪</strong>：鼠标划过窗口顶沿雪堆时可轻轻拨开表层浮雪。</li>
+          </ul>
+          <div class="mock-resize" data-resize-handle title="拖拽缩放窗口宽度"></div>
+        </div>
+      </div>
+
+      <div id="mock-win-b" class="mock-win" style="left: 340px; top: 440px; width: 640px; height: 270px">
+        <div class="mock-titlebar" data-drag-handle>
+          <div class="mock-dots">
+            <span class="dot red" data-minimize title="模拟最小化"></span>
+            <span class="dot yellow" data-minimize title="模拟最小化"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="mock-title">Safari — 冬日歌单（点击切换焦点）</div>
+          <div class="mock-badge">Active</div>
+        </div>
+        <div class="mock-body">
+          <p class="mock-lead">点击这个窗口试试切换焦点</p>
+          <p class="mock-sub">切换活动窗口或最小化原窗口时，旧窗口顶部的积雪会自然崩落成漫天雪团，新窗口立刻开始承接落雪。</p>
+          <div class="mock-resize" data-resize-handle title="拖拽缩放窗口宽度"></div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-restore-wins" class="restore-pill" hidden>恢复已最小化的演示窗口</button>
+      <div id="mock-dock" class="mock-dock" aria-label="模拟 macOS Dock">
+        <span class="dock-ico c1"></span>
+        <span class="dock-ico c2"></span>
+        <span class="dock-ico c3"></span>
+        <span class="dock-ico c4"></span>
+        <span class="dock-ico c5"></span>
+        <span class="dock-sep"></span>
+        <span class="dock-ico c6"></span>
+      </div>
+    </div>
+
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
