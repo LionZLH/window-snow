@@ -93,11 +93,16 @@ jobs:
         run: npm ci
 
       - name: Setup macOS self-signing certificate
-        if: matrix.platform == 'macos-latest' && secrets.MAC_SELF_CERT != ''
+        if: runner.os == 'macOS'
         env:
           MAC_SELF_CERT: ${{ secrets.MAC_SELF_CERT }}
           MAC_SELF_CERT_PASSWORD: ${{ secrets.MAC_SELF_CERT_PASSWORD }}
         run: |
+          if [ -z "$MAC_SELF_CERT" ]; then
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "::warning::没有 MAC_SELF_CERT，macOS 包只做 ad-hoc 签名"
+            exit 0
+          fi
           CERT="$RUNNER_TEMP/self.p12"
           echo "$MAC_SELF_CERT" | openssl base64 -d -A -out "$CERT"
           KC="$RUNNER_TEMP/signing.keychain-db"
