@@ -1,6 +1,6 @@
 [package]
 name = "window-snow"
-version = "0.1.0"
+version = "0.1.1"
 description = "窗边四季 · 桌面四季物理飘落、全窗口与 Dock/任务栏真实积雪及交互声景电台（macOS & Windows）"
 edition = "2021"
 
