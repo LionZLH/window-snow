@@ -169,6 +169,8 @@ jobs:
           WINDOWSNOW_BUILD_ID: ${{ github.run_number }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
+          updaterJsonPreferNsis: true
+          updaterJsonKeepUniversal: false
           args: ${{ matrix.args }} ${{ steps.sign.outputs.updater == 'true' && '--config src-tauri/tauri.updater.conf.json' || '' }} ${{ steps.sign.outputs.winsign == 'true' && '--config src-tauri/tauri.winsign.conf.json' || '' }}
 
   finalize-updater:
@@ -176,31 +178,6 @@ jobs:
     if: needs.create-release.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Check signing secret
-        id: check
-        shell: bash
-        env:
-          UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -n "$UPDATER_KEY" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build latest.json when updater is enabled
-        uses: tauri-apps/tauri-action@v0
-        if: steps.check.outputs.enabled == 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          releaseId: ${{ needs.create-release.outputs.release_id }}
-          uploadUpdaterJson: true
-          updaterJsonKeepUniversal: false
-          releaseDraft: true
-          tagName: ${{ needs.create-release.outputs.tag }}
-          releaseName: "窗边四季 ${{ needs.create-release.outputs.tag }}"
-
       - name: Publish release automatically after all platforms succeed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
