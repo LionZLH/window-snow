@@ -9,8 +9,9 @@ name = "window_snow_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = []
-# 只在正式打包发布时开启（ci / npm run release），本地开发不需要配置签名公钥
+# 自动更新：私有商业版默认关闭，避免付费安装包从公开免费仓拉取更新覆盖未来付费功能。
+# 导出公开仓库时由 scripts/sync-public.sh 自动恢复 default = ["updater"]。
+default = ["updater"]
 updater = ["dep:tauri-plugin-updater"]
 
 [build-dependencies]

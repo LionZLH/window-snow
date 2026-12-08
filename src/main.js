@@ -1,4 +1,5 @@
 import { connectDesktop, isTauri } from './desktop.js';
+import { initProMain } from './pro/loader.js';
 import { SnowEngine } from './snow-engine.js';
 
 const canvas = document.getElementById('snow-canvas');
@@ -100,5 +101,7 @@ connectDesktop({
       .catch(() => {});
   }
 });
+
+initProMain({ engine, isTauri });
 
 ensureLoopRunning();

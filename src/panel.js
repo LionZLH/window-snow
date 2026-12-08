@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { WinterRadio } from './audio-radio.js';
+import { initProPanel } from './pro/loader.js';
 import { drawChibiVisitor } from './visitors-art.js';
 
 const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -438,6 +439,11 @@ document.getElementById('btn-hide-panel').addEventListener('click', () => {
   if (isTauri()) getCurrentWindow().hide().catch(() => {});
 });
 
+document.getElementById('btn-about')?.addEventListener('click', () => {
+  if (isTauri()) invoke('open_about').catch(() => {});
+  else window.open('/about.html', '_blank', 'noopener,noreferrer');
+});
+
 document.getElementById('btn-quit').addEventListener('click', () => {
   if (isTauri()) invoke('quit_app').catch(() => {});
 });
@@ -564,7 +570,7 @@ if (isTauri()) {
         showNotice(v ? `当前已是最新版本 ${v}` : '当前已是最新版本', { autoHideMs: 4200 });
         break;
       case 'disabled':
-        showNotice('开发版暂不开启自动更新', { autoHideMs: 4200 });
+        showNotice('当前版本未开启自动更新', { autoHideMs: 4200 });
         break;
       case 'available':
         pendingUpdate = st;
@@ -633,5 +639,6 @@ if (isTauri()) {
 }
 
 radio.setSeason(state.season);
+initProPanel({ state, radio, sendToMain, isTauri });
 renderUI();
 pushAllStateToMain();

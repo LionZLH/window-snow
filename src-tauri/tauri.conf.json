@@ -101,8 +101,19 @@
         "installMode": "currentUser"
       }
     },
-    "publisher": "Evan",
+    "publisher": "LionZLH",
     "category": "Utility",
     "shortDescription": "桌面四季物理飘落、全窗口与 Dock/任务栏真实堆积、Q版来客及交互声景电台"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "__UPDATER_PUBKEY__",
+      "endpoints": [
+        "https://github.com/LionZLH/window-snow/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

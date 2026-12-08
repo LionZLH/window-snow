@@ -19,6 +19,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         panel: resolve(import.meta.dirname, 'panel.html'),
+        about: resolve(import.meta.dirname, 'about.html'),
       },
     },
   },

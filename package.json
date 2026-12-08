@@ -8,8 +8,6 @@
     "build": "vite build",
     "app": "tauri dev",
     "tauri": "tauri",
-    "release": "node scripts/release.mjs",
-    "release:setup": "bash scripts/release-setup.sh",
     "build:mac": "tauri build --target aarch64-apple-darwin"
   },
   "dependencies": {
